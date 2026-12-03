@@ -18,3 +18,6 @@
 .cpd .cabout .hcopy,.cpd .srcs{border-top:1px solid var(--_surface---surface-line);padding-top:var(--space-section,64px)}
 .cpd .srcs{margin-top:var(--space-section,64px)}
 .cpd .srcs .text-body{margin-bottom:var(--space-m,24px)}
+
+/* v1.4.9: transparent root so the page's Blueprint grid shows through */
+.cpdbody{background:transparent}
