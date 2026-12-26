@@ -161,9 +161,10 @@ function sync(){const w2=want();if(!busy&&w2.key!==cur.key)return void turn();if
 const show2=q=>{raw=q;aim("snap")};
 async function lids(q){for(const[a2,b2,ms]of q){raw=null;lid=0===a2?null:[a2,b2];aim("snap");await wait(ms)}}
 const row=w2=>(x,y2)=>(8===y2||9===y2)&&Math.abs(x-14)<=(w2-1)/2,none=()=>false;
-function clip(a2,b2,ms,n2){const q=scr.offsetHeight/2-1.6*P,z=scr.offsetWidth/2-1.5*P,k2={full:"inset(0px 0px round "+4.8*P+"px)",bar:`inset(${q}px 0px round ${1.6*P}px)`,dot:`inset(${q}px ${z}px round ${1.6*P}px)`};scr.animate([{clipPath:k2[a2]},{clipPath:k2[b2]}],{duration:ms,easing:`steps(${n2},end)`,fill:"forwards"})}
-async function off(){show2(row(29));clip("full","bar",140,5);await wait(165);clip("bar","dot",130,5);for(const w2 of[21,13,7,3]){show2(row(w2));await wait(32)}await wait(40);show2(none);scr.style.opacity=0}
-async function on(){clip("dot","dot",1,1);scr.style.opacity=1;for(const w2 of[3,7,13,21,29]){show2(row(w2));7===w2&&clip("dot","bar",150,5);await wait(38)}await wait(70);clip("bar","full",180,5);await wait(195);scr.getAnimations().forEach(q=>q.cancel())}
+/* The black panel and the bright line change in the same step, so one never gets ahead of the other. panel(cells wide, cells tall) */
+function panel(w2,h2){scr.getAnimations().forEach(q=>q.cancel());scr.style.clipPath=w2?`inset(${Math.max(0,(23-h2)/2*P)}px ${Math.max(0,(34-w2)/2*P)}px round ${Math.min(4.8,h2/2.4)*P}px)`:"";}
+async function off(){show2(row(29));for(const h2 of[18,13,8,5]){panel(34,h2);await wait(38)}for(const w2 of[21,13,7,3]){show2(row(w2));panel(w2+3,4);await wait(32)}await wait(40);show2(none);scr.style.opacity=0;panel(0)}
+async function on(){panel(6,4);scr.style.opacity=1;for(const w2 of[3,7,13,21,29]){show2(row(w2));panel(29===w2?34:w2+3,4);await wait(38)}await wait(70);for(const h2 of[8,13,18,23]){panel(34,h2);await wait(42)}panel(0);await wait(30)}
 async function turn(){busy=true;gid++;acting=false;lamps=3;reach=null;dx=dy=0;try{
  if(r){const w2=want();cur=w2;w2.on?(size(w2.p),place(1),raw=null,lid=null,mood=feel(),pose=FACES[mood]):raw=none;scr.style.opacity=w2.scr?1:0;aim("snap");return}
  if(cur.on){await lids(LIDS.slice(0,2));cur.scr?await off():show2(none)}
