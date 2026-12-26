@@ -50,7 +50,6 @@ const droop=eye(5,".......###..",".....######.","...########.",".##########.",".
 const chev=eye(2,".###........","..####......","....####....","......####..","........###.","......####..","....####....","..####......",".###........");
 const star=eye(0,".....##.....",".....##.....","....####....","....####....","...######...",".##########.","############","############",".##########.","...######...","....####....","....####....",".....##.....",".....##.....");
 const heart=eye(2,".###....###.","#####..#####",...rep("############",3),".##########.","..########..","...######...","....####....",".....##.....");
-const heartSmall=eye(3,"..##....##..",".####..####.",".##########.",".##########.","..########..","...######...","....####....",".....##.....");
 const slit=eye(7,"############","..########..","..########..","...######...");
 const brow=eye(2,"..........##",".......#####","....########",".###########","############","############",".##########.",".##########.","..########..","...######...");
 /* The magnifying glass: a round lens with his eye behind it. peer(across, down) moves the eye inside the glass */
@@ -76,6 +75,9 @@ const FAR=[[[0,0],[11,0],[0,13],[11,13]],[[2,2],[9,2],[2,11],[9,11]]];
 const inkOrder=glass.flatMap((row,y)=>[...row].map((c,x)=>c==="#"?[x+y>16||y>9?1e3+x+y:(Math.atan2(y-4.5,x-4.5)+Math.PI*2.25)%(Math.PI*2),x,y]:0).filter(Boolean)).sort((p,q)=>p[0]-q[0]);
 const none12=eye(0),write=n=>plus(none12,inkOrder.slice(0,Math.ceil(inkOrder.length*n)).map(k=>[k[1],k[2]]));
 const FC=FACES,O2=FC.calm;
+/* A tiny heart that floats up out of the notch. side 0 is the left eye, 1 the right. s holds extra pixels anywhere on the 29 by 18 grid */
+const tiny=(side,top)=>["#.#","###",".#."].flatMap((row,y)=>[...row].map((c,x)=>c==="#"&&top+y>=0?(side?21:6)+x+","+(top+y):0).filter(Boolean));
+const floatUp=side=>[2,1,0,-1,-2].map((top,k)=>({e:FC.heart,y:k<3?2:1,s:tiny(side,top),t:k?115:170}));
 const G=(x,y,a,b,t,q=squeeze)=>({e:[pin(q,x,y),peer(a,b)],x,y,t});
 /* Walks the glass from one spot to another, one cell at a time, with his eye leading the way */
 const walk=(x,y,x2,y2,t=62)=>{const out=[],n=Math.max(Math.abs(x2-x),Math.abs(y2-y)),a=Math.sign(x2-x),b=Math.sign(y2-y);for(let i=1;i<=n;i++)out.push(G(Math.round(x+(x2-x)*i/n),Math.round(y+(y2-y)*i/n),a,b,t));return out};
@@ -87,8 +89,8 @@ const ACTS={
  wink:p=>({tip:-4,enter:[...(p===O2?[]:[...close(p),...open(O2)]),{e:[oval,rows(oval,2,13)],t:36},{e:[rows(oval,1,13),rows(oval,4,12)],t:36},{e:[rows(oval,1,12),shut],t:48},{e:[rows(oval,1,12),arch],t:330},{e:[rows(oval,1,13),shut],t:44},{e:[oval,rows(oval,4,11)],t:42},{e:[oval,rows(oval,2,12)],t:46},{e:O2,t:260}],once:1}),
  star:p=>({enter:[...close(p),...[12,10,8,6,4,2].map(n=>({e:both([star,star],n,13),t:46})),{e:[star,star],y:0,t:60},{e:[plus(star,FAR[1]),plus(star,FAR[1])],y:-1,t:55},{e:[plus(star,FAR[0]),plus(star,FAR[0])],y:-1,t:55},{e:[star,star],y:0,t:0}],
   loop:[{e:spark(-1,-1),t:260},...[0,1,2,3,0,1,2,3].map(k=>({e:spark(k,(k+2)%4),t:62})),{e:spark(-1,-1),t:420},{e:[plus(star,FAR[1]),plus(star,FAR[1])],y:-1,t:60},{e:[plus(star,FAR[0]),plus(star,FAR[0])],t:60},{e:[star,star],y:0,t:520}]}),
- /* Two beats and a rest */
- heart:p=>({enter:[...close(p),{e:both([heartSmall,heartSmall],4,9),t:44},{e:[heartSmall,heartSmall],t:80},{e:FC.heart,t:0}],loop:[{e:FC.heart,t:520},{e:[heartSmall,heartSmall],t:90},{e:FC.heart,t:130},{e:[heartSmall,heartSmall],t:90}]}),
+ /* Fills up from the point, two bumps like a heartbeat, then a tiny heart floats out of each eye in turn */
+ heart:p=>({enter:[...close(p),...[11,10,9,8,7,6,5,4,3,2].map(n=>({e:both(FC.heart,n,13),y:1,t:32})),{e:FC.heart,y:1,t:150}],loop:[0,1].flatMap(side=>[{e:FC.heart,y:0,t:75},{y:1,t:105},{y:0,t:75},{y:1,t:130},...floatUp(side),{e:FC.heart,y:1,t:520}])}),
  /* Shrink to dots, hold, burst wide */
  wow:p=>({hop:1,enter:[{e:[disc(6),disc(6)],t:50},{e:[disc(2),disc(2)],t:260},{e:[disc(7),disc(7)],y:-1,t:45},{e:[disc(10),disc(10)],y:-2,t:45},{e:FC.wow,y:-2,t:140},{y:-1,t:70},{y:0,t:0}]}),
  /* Spots something, checks the other side, pulls out his glass and looks it over */
@@ -115,12 +117,12 @@ const LIGHTS=["#ff6b6b","#ff6b6b","#5cf09a","#5cf09a","#a8c5ff","#a8c5ff"],LIGHT
 const px=document.createElement("div"),scr=document.createElement("div"),cv=document.createElement("canvas"),g2=cv.getContext("2d");
 px.className="px";px.setAttribute("aria-hidden","true");scr.className="scr";px.append(scr,cv);e.append(px);
 const phone=matchMedia("(max-width:640px)"),N2=W2*H2,v=new Float32Array(N2),from=new Float32Array(N2),to=new Float32Array(N2),at2=new Float32Array(N2);
-let P=5,dur=130,mood="calm",ink="#fff",dx=0,dy=0,lid=null,pose=FACES.calm,acting=false,lamps=3,tx=0,ty=0,idleAt=0,raw=()=>false,busy=false,awake=false,raf=0,cur={scr:false,key:"off",on:false},hold=null,bite=null,bite0=0,gid=0,ptr=null,shadeKey="";
+let P=5,dur=130,mood="calm",ink="#fff",dx=0,dy=0,lid=null,pose=FACES.calm,acting=false,lamps=3,extra=null,tx=0,ty=0,idleAt=0,raw=()=>false,busy=false,awake=false,raf=0,cur={scr:false,key:"off",on:false},hold=null,bite=null,bite0=0,gid=0,ptr=null,shadeKey="";
 const wait=ms=>new Promise(k=>setTimeout(k,ms)),hitAt=(q,x,y)=>y>=0&&y<14&&x>=0&&x<12&&q[y][x]==="#";
 function aim(mode){const F2=pose,now=performance.now(),wideLine=lid&&lid[1]-lid[0]<2;dur=mode==="snap"?1:mode==="fast"?50:130;
  for(let y=0;y<H2;y++)for(let x=0;x<W2;x++){const i2=y*W2+x,ex=x-dx,ey=y-TOP-dy;let on;
   if(raw)on=raw(x,y);else{const L2=F2[0],R2=F2[1],hit=q=>hitAt(L2,q-LX,ey)||hitAt(R2,q-RX,ey);on=(!lid||ey>=lid[0]&&ey<=lid[1])&&(hit(ex)||wideLine&&F2[0]===oval&&(hit(ex-1)||hit(ex+1)))}
-  const n2=on?1:0;if(n2!==to[i2]){from[i2]=v[i2];to[i2]=n2;at2[i2]=now+(mode||r?0:170*Math.random())}}
+  if(extra&&extra.includes(x+","+y))on=true;const n2=on?1:0;if(n2!==to[i2]){from[i2]=v[i2];to[i2]=n2;at2[i2]=now+(mode||r?0:170*Math.random())}}
  r&&v.set(to);wake2()}
 function wake2(){raf||(raf=requestAnimationFrame(frame))}
 function frame(now){raf=0;let more=false;for(let i2=0;i2<N2;i2++)if(v[i2]!==to[i2]){const k2=Math.max(0,Math.min(1,(now-at2[i2])/dur));v[i2]=k2>=1?to[i2]:from[i2]+(to[i2]-from[i2])*k2;more=true}draw();more&&wake2()}
@@ -144,8 +146,8 @@ function glance(){if(!LOOKS.includes(mood))return[dx,dy];if(f>Date.now())return 
  if(ptr&&Date.now()-ptr[2]<4e3&&"band"!==d){const q=px.getBoundingClientRect(),x=(ptr[0]-q.left)/70,y2=(ptr[1]-q.top)/80;return[Math.max(-3,Math.min(3,Math.round(x))),Math.max(-1,Math.min(1,Math.round(y2)))]}
  if("band"===d||e.classList.contains("dragging"))return[0,0];const now=Date.now();if(now>idleAt){tx=tx||ty?0:[-3,-2,2,3][Math.floor(4*Math.random())];ty=tx&&Math.random()<.3?-1:0;idleAt=now+(tx?700+500*Math.random():2600+3200*Math.random())}return[tx,ty]}
 function gaze(){if(busy||acting||lid||!cur.on||!LOOKS.includes(mood))return;const q=glance(),ax=Math.sign(q[0]-dx),ay=Math.sign(q[1]-dy);if(ax||ay){dx+=ax;dy+=ay;aim("snap")}}
-async function play(list,id){for(const q of list){if(id!==gid||busy)return false;q.e&&(pose=q.e);null!=q.x&&(dx=q.x);null!=q.y&&(dy=q.y);null!=q.n&&(lamps=q.n);aim("snap");q.t&&await wait(q.t)}return id===gid&&!busy}
-async function act(m2){const id=++gid,was="ask"===mood?FACES.ask:pose,q=ACTS[m2](was);lid=null;lamps=3;mood=m2;
+async function play(list,id){for(const q of list){if(id!==gid||busy)return false;q.e&&(pose=q.e);null!=q.x&&(dx=q.x);null!=q.y&&(dy=q.y);null!=q.n&&(lamps=q.n);extra=q.s||null;aim("snap");q.t&&await wait(q.t)}return id===gid&&!busy}
+async function act(m2){const id=++gid,was="ask"===mood?FACES.ask:pose,q=ACTS[m2](was);lid=null;lamps=3;extra=null;mood=m2;
  if(r){pose="wink"===m2?FACES.calm:FACES[m2];dx=dy=0;"think"===m2&&(dy=-2);aim("snap");return}
  if("calm"===m2&&was===FACES.calm)return;
  acting=true;if(!LOOKS.includes(m2)||dy)dx=dy=0;
@@ -161,7 +163,7 @@ const row=w2=>(x,y2)=>(8===y2||9===y2)&&Math.abs(x-14)<=(w2-1)/2,none=()=>false;
 function clip(a2,b2,ms,n2){const q=scr.offsetHeight/2-1.6*P,z=scr.offsetWidth/2-1.5*P,k2={full:"inset(0px 0px round "+4.8*P+"px)",bar:`inset(${q}px 0px round ${1.6*P}px)`,dot:`inset(${q}px ${z}px round ${1.6*P}px)`};scr.animate([{clipPath:k2[a2]},{clipPath:k2[b2]}],{duration:ms,easing:`steps(${n2},end)`,fill:"forwards"})}
 async function off(){show2(row(29));clip("full","bar",140,5);await wait(165);clip("bar","dot",130,5);for(const w2 of[21,13,7,3]){show2(row(w2));await wait(32)}await wait(40);show2(none);scr.style.opacity=0}
 async function on(){clip("dot","dot",1,1);scr.style.opacity=1;for(const w2 of[3,7,13,21,29]){show2(row(w2));7===w2&&clip("dot","bar",150,5);await wait(38)}await wait(70);clip("bar","full",180,5);await wait(195);scr.getAnimations().forEach(q=>q.cancel())}
-async function turn(){busy=true;gid++;acting=false;lamps=3;dx=dy=0;try{
+async function turn(){busy=true;gid++;acting=false;lamps=3;extra=null;dx=dy=0;try{
  if(r){const w2=want();cur=w2;w2.on?(size(w2.p),place(1),raw=null,lid=null,mood=feel(),pose=FACES[mood]):raw=none;scr.style.opacity=w2.scr?1:0;aim("snap");return}
  if(cur.on){await lids(LIDS.slice(0,2));cur.scr?await off():show2(none)}
  let w2=want();if(w2.on){const t0=cur.on;await wait(w2.scr?t0?380:120:90);w2=want();size(w2.p);place(1);cur=w2;shade();mood=feel();pose=FACES[mood];w2.scr&&await on();await lids(LIDS.slice(2))}cur=w2}
